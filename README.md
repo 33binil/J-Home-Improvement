@@ -22,7 +22,7 @@ The original videos are 30 frames per second, which looks like separate pictures
 
 The films have no titles in them, because the page adds its own. The `clinic-walkthrough` videos have titles burned in, so do not use those directly.
 
-Each visitor downloads only the files for their screen. A normal video export will not scroll smoothly: replacements need the same frame rate and close keyframes.
+Each visitor downloads only the files for their screen. When remaking the phone film, turn it sideways before the frame interpolation and back afterwards: Apple's tool darkens the frames it makes for upright video, which shows as blinking lights. A normal video export will not scroll smoothly: replacements need the same frame rate and close keyframes.
 
 ## Where to change things
 
