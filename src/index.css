@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #bc40f6; /* logo purple */
+  --color-silver: #c9ccd2;
+}
+
+html {
+  background: #000;
+  color: #fff;
+  color-scheme: dark;
+}
