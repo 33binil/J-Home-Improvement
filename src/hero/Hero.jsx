@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import FilmCanvas from './FilmCanvas.jsx'
+import FilmVideo from './FilmVideo.jsx'
 import { LOGO_IN, ramp, SCENES, SCROLL_LENGTH_VH, titleOpacity } from './scenes.js'
 import { onTime, registerHero } from './store.js'
 import logo from '../assets/logo.svg'
@@ -36,7 +36,7 @@ export default function Hero() {
   return (
     <section ref={section} className="relative bg-black" style={{ height: `${SCROLL_LENGTH_VH}vh` }}>
       <div className="sticky top-0 h-lvh w-full overflow-hidden">
-        <FilmCanvas />
+        <FilmVideo />
 
         {/* The headline is part of the film, inside the drawer. This copy is for search engines and screen readers. */}
         <h1 className="sr-only">Home Improvement: dental clinic cabinetry, built around your clinic</h1>

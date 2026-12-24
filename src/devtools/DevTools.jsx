@@ -75,7 +75,7 @@ function RouteInfo({ onBack }) {
       <Info label="Frame" value={`${film.frame + 1} / ${FRAME_COUNT}`} />
       <Info label="Viewport" value={`${window.innerWidth} × ${window.innerHeight}`} />
       <Info label="Film" value={film.set === 'tall' ? 'Phone 9:16' : 'Laptop 16:9'} />
-      <Info label="Downloaded" value={`${Math.round((film.loaded / FRAME_COUNT) * 100)}%`} />
+      <Info label="Downloaded" value={`${Math.round(film.loaded * 100)}%`} />
     </>
   )
 }

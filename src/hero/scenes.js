@@ -1,7 +1,7 @@
 // All timing for the hero. Times are seconds in the 10-second film.
 
-export const FPS = 30
-export const FRAME_COUNT = 300
+export const FPS = 120 // frame rate of the files in public/film
+export const FRAME_COUNT = 1197
 export const SCROLL_LENGTH_VH = 900 // longer = slower scroll
 
 // `show` = [fade in start, fully in, fade out start, fully out]
