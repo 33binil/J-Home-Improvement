@@ -9,7 +9,7 @@ Needs Node.js 20.19 or newer. `npm run build` writes the live site to `dist/`.
 
 ## How the scroll film works
 
-One scroll, swipe or arrow key plays the film to the next stop and holds there. Scrolling up plays it backwards. The stops are the start, "Built Around Your Clinic", the four cabinet titles and the logo. After the logo the page scrolls on as usual.
+One calm scroll, swipe or arrow key plays the film to the next stop and holds there. A fast scroll, or scrolling again before it gets there, runs it on through the stops. Scrolling up plays it backwards. The stops are the start, "Built Around Your Clinic", the four cabinet titles and the logo. After the logo the page scrolls on as usual.
 
 The original videos are 30 frames per second, which looks like separate pictures when scrolled slowly. The files here are 120 frames per second, with the in-between frames made by Apple's frame interpolation, and have a keyframe every few frames so any moment can be shown quickly.
 
@@ -30,7 +30,7 @@ Each visitor downloads only the files for their screen. When remaking the phone 
 |---|---|
 | Side text, when it appears, left or right, where the film stops | `src/hero/scenes.js` |
 | Text size and position, logo, scroll hint | `src/hero/Hero.jsx` |
-| How fast the film plays between stops | `src/hero/stepper.js` (`PACE`) |
+| How fast the film plays between stops | `src/hero/stepper.js` (`SPEED`), and how easily fast scrolling passes them (`KEEP_GOING`, `FAST_PASS`) |
 | Brand purple | `src/index.css` (`--color-brand`) |
 | Logo | `src/assets/logo.svg`, and `public/logo.svg` for the browser tab |
 

@@ -1,22 +1,19 @@
 import { STOPS } from './scenes.js'
 import { film, getPrefs, setTime } from './store.js'
 
-// One scroll plays the film to the next stop and holds there, however hard or long the scroll is.
+// One calm scroll plays the film to the next stop, where it slows down and holds. A fast scroll, or
+// scrolling again before it gets there, runs it on through the stops at the speed of the scroll.
 // The page position moves along with it, so the scrollbar, and the sections below the hero, work normally.
 
-const PACE = 1.1 // seconds to play one second of film: higher = slower
-const LONGEST = 2.6 // seconds, for jumps across several stops
-const EASE = 0.3 // share of the time spent speeding up, and again slowing down
+const SPEED = 1.3 // film speed for a calm scroll: 1 = as filmed, higher = faster
+const FASTEST = 4.5 // times SPEED, for the hardest scrolling
+const START = 4.5 // how quickly the film gets up to speed
+const BRAKE = 1.9 // how quickly it slows down before a stop: lower = softer
 const PAUSE = 160 // ms without wheel events that ends a scroll. Trackpads keep sending them after the fingers lift.
+const KEEP_GOING = 300 // px of non-stop scrolling that passes a stop: lower = passes stops more easily
+const FAST = 2.5 // px per ms. Scrolling below this is calm, and stops at the next text.
+const FAST_PASS = 1300 // px scrolled at a fast speed that passes a stop: lower = passes stops more easily
 const SWIPE = 28 // px a finger must move
-
-// Speeds up, runs at an even pace, slows down.
-function ease(t) {
-  const top = 1 / (1 - EASE)
-  if (t < EASE) return (top * t * t) / (2 * EASE)
-  if (t > 1 - EASE) return 1 - (top * (1 - t) ** 2) / (2 * EASE)
-  return top * (t - EASE / 2)
-}
 
 let current = null
 export const goToStop = (index) => current?.(index)
@@ -28,6 +25,9 @@ export function attachStepper(section) {
   const last = STOPS.length - 1
   let index = 0
   let direction = 0 // of the film while it plays, 0 when it holds
+  let velocity = 0 // film seconds per second
+  let boost = 1 // times SPEED. Rises with the scroll speed and eases off after it.
+  let lastStep = 0
   let raf = 0
   let used = false // has the visitor done anything yet?
 
@@ -37,28 +37,48 @@ export function attachStepper(section) {
   const nearest = () => Math.min(last, Math.max(0, Math.round((passed() / range()) * last)))
   const alignPage = () => window.scrollTo({ top: window.scrollY - passed() + (index / last) * range(), behavior: 'instant' })
 
-  function play(to) {
+  function hold() {
     cancelAnimationFrame(raf)
+    raf = 0
+    direction = 0
+    velocity = 0
+    boost = 1
+    setTime(STOPS[index])
+  }
+
+  function play(to) {
     index = to
-    const from = film.time
-    const distance = STOPS[to] - from
-    direction = Math.sign(distance)
-    if (!distance) return
-    if (still.matches || !getPrefs().smooth || !used) {
-      direction = 0
-      setTime(STOPS[to])
-      return
-    }
-    const length = Math.min(LONGEST, Math.max(0.5, Math.abs(distance) * PACE)) * 1000
-    const start = performance.now()
+    if (still.matches || !getPrefs().smooth || !used || film.time === STOPS[to]) return hold()
+    direction = Math.sign(STOPS[to] - film.time)
+    // Every stop to pass on the way makes the film run faster.
+    const passing = STOPS.filter((t) => (t - film.time) * direction > 0.01 && (STOPS[to] - t) * direction > 0.01).length
+    hurry(1 + passing * 1.2)
+    if (raf) return // already running: it heads for the new stop without a pause
+    let previous = performance.now()
     const tick = (now) => {
-      const t = Math.min(1, Math.max(0, (now - start) / length))
-      setTime(t < 1 ? from + distance * ease(t) : STOPS[to])
-      if (t < 1) raf = requestAnimationFrame(tick)
-      else direction = 0
+      const delta = Math.min(0.05, Math.max(0.001, (now - previous) / 1000))
+      previous = now
+      const left = STOPS[index] - film.time
+      boost = Math.max(1, boost - (boost - 1) * delta * 0.7)
+      const brake = BRAKE * boost ** 1.5
+      const start = START * boost
+      // As fast as allowed, but never too fast to brake in time for the stop.
+      const wanted = Math.sign(left) * Math.min(SPEED * boost, Math.sqrt(2 * brake * Math.abs(left)))
+      const braking = velocity * left > 0 && Math.abs(wanted) < Math.abs(velocity)
+      velocity = braking ? wanted : velocity + Math.min(start * delta, Math.max(-start * delta, wanted - velocity))
+      const move = velocity * delta
+      if (Math.abs(left) < 0.003 || (move * left > 0 && Math.abs(move) >= Math.abs(left))) return hold()
+      setTime(Math.min(STOPS[last], Math.max(0, film.time + move)))
+      raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
   }
+
+  const hurry = (times) => {
+    boost = Math.min(FASTEST, Math.max(boost, times))
+  }
+  // Scroll speed in px per ms
+  const hurryFor = (speed) => hurry(1 + Math.max(0, speed - 1.5) * 0.5)
 
   function goTo(to) {
     used = true
@@ -69,17 +89,26 @@ export function attachStepper(section) {
   // Before the first stop and after the last one the page scrolls as usual.
   const holds = (way) => pinned() && (direction !== 0 || (way > 0 ? index < last : index > 0))
 
-  // While the film plays, more scrolling the same way is ignored. Scrolling back turns it round.
   function step(way) {
-    if (direction === way) return
-    goTo(Math.min(last, Math.max(0, index + way)))
+    lastStep = performance.now()
+    if (direction === way) hurry(boost + 0.6)
+    let to = index + way
+    // Turning round while it plays: back to the stop just passed, not the one it was heading for.
+    if (direction === -way) to = way < 0 ? STOPS.findLastIndex((t) => t < film.time) : STOPS.findIndex((t) => t > film.time)
+    goTo(Math.min(last, Math.max(0, to)))
   }
 
   // Mouse wheel and trackpad
   let lastEvent = 0
   let way = 0
-  let total = 0
-  let average = 0
+  let total = 0 // px in this scroll
+  let count = 0 // events in this scroll
+  let peak = 0
+  let low = 0 // smallest event since the peak
+  let recent = [] // the last few event sizes
+  let steady = 0 // px scrolled by hand lately. Fading trackpad momentum does not count.
+  let speed = 0 // px per ms
+  let fast = 0 // px scrolled at a fast speed since the last step
   let spent = '' // what this scroll was used for: 'step', 'page', or nothing yet
   window.addEventListener(
     'wheel',
@@ -87,17 +116,33 @@ export function attachStepper(section) {
       if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX) || !e.deltaY) return // zoom, sideways
       const size = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1)
       const sign = Math.sign(e.deltaY)
-      // Leftover momentum only ever fades, so a clear rise means a new flick.
-      const flick = !direction && size > average * 2.5 + 15
-      if (e.timeStamp - lastEvent > PAUSE || sign !== way || (spent && flick)) {
+      const gap = e.timeStamp - lastEvent
+      // Leftover momentum only ever fades. Once it has, a clear rise means the fingers are back.
+      const again = low < peak * 0.6 && size > low * 1.8 + 6
+      if (gap > PAUSE || sign !== way || again) {
+        if (sign !== way) steady = 0
         total = 0
-        average = size
+        count = 0
+        peak = 0
+        recent = []
         spent = ''
+        if (gap > PAUSE || sign !== way) speed = fast = 0
       }
       lastEvent = e.timeStamp
       way = sign
       total += size
-      average += (size - average) * 0.3
+      count++
+      if (size >= peak) peak = low = size
+      else low = Math.min(low, size)
+      // A mouse wheel sends few, large events. A trackpad sends a stream of small ones.
+      const click = gap > 40 && size >= 30
+      const byHand = click || size >= Math.max(0, ...recent) * 0.93
+      recent = [...recent.slice(-7), size]
+      // A single wheel click is large but not fast, so a gap counts as at least a tenth of a second then.
+      speed += (size / (gap > PAUSE ? 100 : Math.min(100, Math.max(8, gap))) - speed) * 0.35
+      if (speed > FAST && !click) fast += size
+      steady *= Math.exp(-gap / 800)
+      if (byHand) steady += click ? Math.max(100, size) * 1.6 : size * 0.45
 
       if (!holds(sign)) {
         // Momentum left over from the last step must not carry on down the page.
@@ -106,9 +151,18 @@ export function attachStepper(section) {
         return
       }
       e.preventDefault()
-      if (spent || total < 4 || (direction === -sign && total < 40)) return
-      spent = 'step'
-      step(sign)
+      // While the film plays, one more wheel click is not yet a new scroll, but a new trackpad stroke is.
+      const enough = direction === sign ? count >= 4 && total >= 40 : total >= (direction ? 40 : 4)
+      const fresh = !spent && enough
+      // Momentum may carry a moving film past stops, but never sets a resting one off again.
+      const onward = spent !== 'page' && (steady > KEEP_GOING || (direction === sign && fast > FAST_PASS))
+      if (fresh || onward) {
+        spent = 'step'
+        steady = 0
+        fast = 0
+        step(sign)
+      }
+      if (direction === sign) hurryFor(speed)
     },
     { passive: false, signal },
   )
@@ -118,7 +172,7 @@ export function attachStepper(section) {
   window.addEventListener(
     'touchstart',
     (e) => {
-      touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: '' } : null
+      touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp, mode: '' } : null
     },
     { passive: true, signal },
   )
@@ -134,7 +188,17 @@ export function attachStepper(section) {
       if (e.cancelable) e.preventDefault()
       if (touch.mode === 'step' && Math.abs(dy) > SWIPE) {
         touch.mode = 'done'
-        if (holds(Math.sign(dy))) step(Math.sign(dy))
+        if (!holds(Math.sign(dy))) return
+        step(Math.sign(dy))
+        touch.from = dy
+      }
+      if (touch.from === undefined || direction !== Math.sign(dy)) return
+      const speed = Math.abs(dy) / Math.max(16, e.timeStamp - touch.at)
+      hurryFor(speed * 1.5) // fingers move less than wheels
+      // A long fast swipe passes a stop as well.
+      if (speed > 1.5 && Math.abs(dy - touch.from) > window.innerHeight * 0.3 && holds(Math.sign(dy))) {
+        touch.from = dy
+        step(Math.sign(dy))
       }
     },
     { passive: false, signal },
@@ -149,7 +213,7 @@ export function attachStepper(section) {
       if (e.key === ' ' && !e.target.closest?.('button, a')) sign = e.shiftKey ? -1 : 1
       if (!sign || !holds(sign)) return
       e.preventDefault()
-      if (!e.repeat) step(sign)
+      if (!e.repeat || performance.now() - lastStep > 300) step(sign)
     },
     { signal },
   )
