@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FPS, FRAME_COUNT, SCENES, sceneAt } from '../hero/scenes.js'
-import { film, goToTime, onTime, setPref, usePrefs } from '../hero/store.js'
+import { goToStop } from '../hero/stepper.js'
+import { film, onTime, setPref, usePrefs } from '../hero/store.js'
 
 const row = 'flex w-full items-center justify-between gap-6 rounded-md px-3 py-2 text-left'
 const action = `${row} cursor-pointer hover:bg-white/8 focus-visible:bg-white/10 focus-visible:outline-none`
@@ -51,8 +52,8 @@ function NavigationInspector({ onBack }) {
   return (
     <>
       <Header title="Navigation Inspector" onBack={onBack} />
-      {SCENES.map((s) => (
-        <button key={s.id} type="button" onClick={() => goToTime(s.focus)} aria-current={s.id === active} className={`${action} ${s.id === active ? 'text-white' : 'text-white/55'}`}>
+      {SCENES.map((s, i) => (
+        <button key={s.id} type="button" onClick={() => goToStop(i + 1)} aria-current={s.id === active} className={`${action} ${s.id === active ? 'text-white' : 'text-white/55'}`}>
           <span className="flex items-center gap-2.5">
             <span className={`size-1.5 rounded-full ${s.id === active ? 'bg-brand' : 'bg-white/20'}`} />
             {s.name}
@@ -100,7 +101,7 @@ function Preferences({ onBack }) {
   return (
     <>
       <Header title="Preferences" onBack={onBack} />
-      <Choice label="Smooth scroll" value={String(prefs.smooth)} onChange={(v) => setPref('smooth', v === 'true')} options={[['true', 'On'], ['false', 'Off']]} />
+      <Choice label="Play between stops" value={String(prefs.smooth)} onChange={(v) => setPref('smooth', v === 'true')} options={[['true', 'On'], ['false', 'Off']]} />
       <Choice label="Position" value={prefs.corner} onChange={(v) => setPref('corner', v)} options={[['left', 'Left'], ['right', 'Right']]} />
     </>
   )

@@ -1,6 +1,6 @@
 # J Home Improvement: home page hero
 
-Vite, React, Tailwind CSS and JavaScript. The hero is a 10-second film that plays forwards and backwards as you scroll.
+Vite, React, Tailwind CSS and JavaScript. The hero is a 10-second film. Each scroll plays it to the next title, where it stops.
 
     npm install
     npm run dev
@@ -9,7 +9,7 @@ Needs Node.js 20.19 or newer. `npm run build` writes the live site to `dist/`.
 
 ## How the scroll film works
 
-The hero is a real video that never plays on its own. Scrolling moves its position forwards or backwards, and it stops when the scroll stops.
+One scroll, swipe or arrow key plays the film to the next stop and holds there. Scrolling up plays it backwards. The stops are the start, "Built Around Your Clinic", the four cabinet titles and the logo. After the logo the page scrolls on as usual.
 
 The original videos are 30 frames per second, which looks like separate pictures when scrolled slowly. The files here are 120 frames per second, with the in-between frames made by Apple's frame interpolation, and have a keyframe every few frames so any moment can be shown quickly.
 
@@ -28,9 +28,9 @@ Each visitor downloads only the files for their screen. When remaking the phone 
 
 | What | File |
 |---|---|
-| Side text, when it appears, left or right, scroll length and pace | `src/hero/scenes.js` |
+| Side text, when it appears, left or right, where the film stops | `src/hero/scenes.js` |
 | Text size and position, logo, scroll hint | `src/hero/Hero.jsx` |
-| How softly the film follows the scroll | `src/hero/FilmVideo.jsx` (`FOLLOW`) |
+| How fast the film plays between stops | `src/hero/stepper.js` (`PACE`) |
 | Brand purple | `src/index.css` (`--color-brand`) |
 | Logo | `src/assets/logo.svg`, and `public/logo.svg` for the browser tab |
 

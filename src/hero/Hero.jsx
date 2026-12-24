@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import FilmVideo from './FilmVideo.jsx'
-import { LOGO_IN, ramp, SCENES, SCROLL_LENGTH_VH, titleOpacity } from './scenes.js'
-import { onTime, registerHero } from './store.js'
+import { LOGO_IN, ramp, SCENES, STOPS, titleOpacity } from './scenes.js'
+import { attachStepper } from './stepper.js'
+import { onTime } from './store.js'
 import logo from '../assets/logo.svg'
 
 const TITLES = SCENES.filter((s) => s.lines)
@@ -20,21 +21,21 @@ export default function Hero() {
   const mark = useRef(null)
 
   useEffect(() => {
-    registerHero(section.current)
     const off = onTime((time) => {
       for (const s of TITLES) show(titles.current[s.id], titleOpacity(time, s.show))
       show(hint.current, 1 - ramp(time, 0.1, 0.5))
       show(shade.current, ramp(time, ...LOGO_IN) * 0.74)
       show(mark.current, ramp(time, LOGO_IN[0] + 0.06, LOGO_IN[1]))
     })
+    const detach = attachStepper(section.current)
     return () => {
       off()
-      registerHero(null)
+      detach()
     }
   }, [])
 
   return (
-    <section ref={section} className="relative bg-black" style={{ height: `${SCROLL_LENGTH_VH}vh` }}>
+    <section ref={section} className="relative bg-black" style={{ height: `${STOPS.length * 100}vh` }}>
       <div className="sticky top-0 h-lvh w-full overflow-hidden">
         <FilmVideo />
 

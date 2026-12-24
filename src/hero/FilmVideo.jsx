@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ScrubVideo } from './ScrubVideo.js'
-import { FPS, FRAME_COUNT, sceneAt, timeAt } from './scenes.js'
-import { film, getPrefs, readProgress, setTime } from './store.js'
+import { film, onTime } from './store.js'
 
 const TALL = '(max-aspect-ratio: 4/5)'
-const FOLLOW = 13 // how tightly the film follows the scroll: lower = softer glide, higher = quicker
 
 const file = (name) => `${import.meta.env.BASE_URL}film/${name}`
 const chooseSet = () => (window.matchMedia(TALL).matches ? 'tall' : 'wide')
@@ -37,19 +35,9 @@ function Film({ set }) {
   const fullRef = useRef(null)
 
   useEffect(() => {
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let raf = 0
-    let last = 0
-    let time = -1
-    let speed = 0
-
-    const wake = () => {
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-
     film.set = set
     film.loaded = 0
-    // The small preview makes scrolling work within moments. The full film replaces it when it arrives.
+    // The small preview makes the film work within moments. The full film replaces it when it arrives.
     const preview = new ScrubVideo(previewRef.current, file(`${set}-preview.mp4`), {
       onReady: () => (previewRef.current.style.opacity = 1),
     })
@@ -64,53 +52,12 @@ function Film({ set }) {
     })
     videos.push(full)
 
-    // Moves `time` towards `goal` on a critically damped spring: it eases in as well as out, so
-    // separate wheel clicks join into one glide. Exact solution, so it feels the same at any refresh rate.
-    function follow(goal, delta) {
-      const gap = time - goal
-      const push = speed + FOLLOW * gap
-      const decay = Math.exp(-FOLLOW * delta)
-      time = goal + (gap + push * delta) * decay
-      speed = (speed - FOLLOW * push * delta) * decay
-    }
-
-    function tick(now) {
-      raf = 0
-      // After a rest there is no previous tick to measure from, so assume one normal screen refresh.
-      const delta = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60
-      const target = timeAt(readProgress())
-      const goal = still.matches ? sceneAt(target).focus : target
-      const before = time
-      if (time < 0 || still.matches || !getPrefs().smooth) {
-        time = goal
-        speed = 0
-      } else follow(goal, delta)
-
-      if (Math.abs(goal - time) < 0.001 && Math.abs(speed) < 0.02) {
-        time = goal
-        speed = 0
-        last = 0
-      } else {
-        last = now
-        wake()
-      }
-
-      if (time === before) return
-      film.frame = Math.min(FRAME_COUNT - 1, Math.max(0, Math.round(time * FPS)))
-      setTime(time)
+    const off = onTime((time) => {
       for (const video of videos) video.seek(time)
-    }
-
-    window.addEventListener('scroll', wake, { passive: true })
-    window.addEventListener('resize', wake)
-    still.addEventListener('change', wake)
-    wake()
+    })
 
     return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('scroll', wake)
-      window.removeEventListener('resize', wake)
-      still.removeEventListener('change', wake)
+      off()
       for (const video of videos) video.destroy()
     }
   }, [set])

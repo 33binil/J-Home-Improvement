@@ -2,11 +2,10 @@
 
 export const FPS = 120 // frame rate of the files in public/film
 export const FRAME_COUNT = 1197
-export const SCROLL_LENGTH_VH = 900 // longer = slower scroll
 
 // `show` = [fade in start, fully in, fade out start, fully out]
 // `side` = where the title sits on laptops. On phones it is always bottom left.
-// `focus` = the still used by the developer menu and by reduced-motion mode
+// `focus` = where the film stops and holds for this scene. Keep it inside the fully visible part of `show`.
 export const SCENES = [
   { id: 'drawer', name: 'Drawer', start: 0, focus: 1.5 },
   { id: 'operatory', name: 'Operatory', start: 2.5, focus: 3.6, show: [2.95, 3.15, 3.9, 4.08], side: 'left', lines: ['Dental', 'Operatory'], last: 'Cabinet' },
@@ -17,43 +16,8 @@ export const SCENES = [
 ]
 export const LOGO_IN = [9.32, 9.68]
 
-// Scroll progress -> film time. Cabinets get more scroll distance than the turns between them.
-const PACE = [
-  [0, 0], [0.13, 1.3], [0.2, 1.75], [0.26, 2.3], [0.32, 3.0], [0.46, 4.1], [0.52, 5.15],
-  [0.65, 6.1], [0.71, 7.1], [0.82, 8.0], [0.87, 8.75], [0.95, 9.38], [0.985, 9.96], [1, 9.96],
-]
-
-// Monotone cubic, so speed changes are never abrupt.
-const SLOPES = (() => {
-  const n = PACE.length
-  const d = []
-  const m = new Array(n).fill(0)
-  for (let i = 0; i < n - 1; i++) d[i] = (PACE[i + 1][1] - PACE[i][1]) / (PACE[i + 1][0] - PACE[i][0])
-  m[0] = d[0]
-  for (let i = 1; i < n - 1; i++) if (d[i - 1] * d[i] > 0) m[i] = (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])
-  return m
-})()
-
-export function timeAt(p) {
-  let i = 0
-  while (i < PACE.length - 2 && p > PACE[i + 1][0]) i++
-  const [x0, y0] = PACE[i]
-  const [x1, y1] = PACE[i + 1]
-  const h = x1 - x0
-  const t = Math.min(1, Math.max(0, (p - x0) / h))
-  return y0 + (y1 - y0) * (3 * t * t - 2 * t * t * t) + h * (SLOPES[i] * (t * t * t - 2 * t * t + t) + SLOPES[i + 1] * (t * t * t - t * t))
-}
-
-export function progressAt(time) {
-  let lo = 0
-  let hi = 1
-  for (let i = 0; i < 30; i++) {
-    const mid = (lo + hi) / 2
-    if (timeAt(mid) < time) lo = mid
-    else hi = mid
-  }
-  return hi
-}
+// The film holds at the start and then at every scene. One scroll moves one stop.
+export const STOPS = [0, ...SCENES.map((s) => s.focus)]
 
 export function ramp(v, from, to) {
   const t = Math.min(1, Math.max(0, (v - from) / (to - from)))

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { progressAt } from './scenes.js'
+import { FPS, FRAME_COUNT } from './scenes.js'
 
 // Values that change every frame stay outside React, so scrolling never re-renders the page.
 export const film = { time: 0, frame: 0, set: '', loaded: 0 }
@@ -12,17 +12,8 @@ export function onTime(fn) {
 }
 export function setTime(time) {
   film.time = time
+  film.frame = Math.min(FRAME_COUNT - 1, Math.round(time * FPS))
   timeListeners.forEach((fn) => fn(time))
-}
-
-let hero = null
-export const registerHero = (el) => {
-  hero = el
-}
-const range = () => hero.offsetHeight - hero.firstElementChild.offsetHeight
-export const readProgress = () => (hero ? Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / range())) : 0)
-export function goToTime(time) {
-  if (hero) window.scrollTo({ top: hero.getBoundingClientRect().top + window.scrollY + progressAt(time) * range(), behavior: 'instant' })
 }
 
 // Developer menu preferences
