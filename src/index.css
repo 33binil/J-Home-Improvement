@@ -4,10 +4,17 @@
   --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
   --color-brand: #bc40f6; /* logo purple */
   --color-silver: #c9ccd2;
+  --color-ink: #050507;
+  --color-panel: #0e0d12;
 }
 
 html {
-  background: #000;
+  background: var(--color-ink);
   color: #fff;
   color-scheme: dark;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 4px;
 }

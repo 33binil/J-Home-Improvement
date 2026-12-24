@@ -1,0 +1,6 @@
+# Both functions are called without a signed-in user: checkout by the shop, stripe-webhook by Stripe.
+[functions.checkout]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false

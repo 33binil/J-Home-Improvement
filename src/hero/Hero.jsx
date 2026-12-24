@@ -3,6 +3,7 @@ import FilmVideo from './FilmVideo.jsx'
 import { LOGO_IN, ramp, SCENES, STOPS, titleOpacity } from './scenes.js'
 import { attachStepper } from './stepper.js'
 import { onTime } from './store.js'
+import { page, productLink } from '../site.js'
 import logo from '../assets/logo.svg'
 
 const TITLES = SCENES.filter((s) => s.lines)
@@ -40,7 +41,7 @@ export default function Hero() {
         <FilmVideo />
 
         {/* The headline is part of the film, inside the drawer. This copy is for search engines and screen readers. */}
-        <h1 className="sr-only">Home Improvement: dental clinic cabinetry, built around your clinic</h1>
+        <h1 className="sr-only">J Home Improvement Inc.: dental clinic cabinetry, built around your clinic</h1>
 
         {TITLES.map((s) => (
           <div
@@ -61,17 +62,23 @@ export default function Hero() {
               ))}
               <span className="block font-bold">{s.last}</span>
             </h2>
+            <a href={productLink(s.id)} className="pointer-events-auto mt-4 inline-flex min-h-12 items-center rounded-sm bg-brand px-5 font-semibold text-black transition-colors hover:bg-white">
+              See and buy
+            </a>
           </div>
         ))}
 
         <div ref={shade} style={{ opacity: 0 }} className="pointer-events-none absolute inset-0 bg-black" />
         <div ref={mark} style={{ opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-0 flex h-svh items-center justify-center">
-          <img src={logo} alt="Home Improvement" className="h-[min(50svh,72vw)] w-auto" />
+          <img src={logo} alt="J Home Improvement Inc." className="h-[min(50svh,72vw)] w-auto" />
         </div>
 
-        <p ref={hint} className="pointer-events-none absolute inset-x-0 top-[calc(100svh-3.75rem)] text-center text-sm text-white/75">
-          Scroll to step inside
-        </p>
+        <div ref={hint} className="pointer-events-none absolute inset-x-0 top-[calc(100svh-8.5rem)] flex flex-col items-center gap-4">
+          <a href={page('shop/')} className="pointer-events-auto inline-flex min-h-12 items-center rounded-sm bg-brand px-6 font-semibold text-black transition-colors hover:bg-white">
+            Shop cabinetry
+          </a>
+          <p className="text-sm text-white/75">or scroll to step inside</p>
+        </div>
       </div>
     </section>
   )
